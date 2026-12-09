@@ -269,7 +269,10 @@ const CommissionReports = ({ user }) => {
       return { sale, totalComm: netComm, grossComm, cbAmount, retentionValue: 0, isChargebackSale: true, chargebackPct: cb.percentage, chargebackReason: cb.reason };
     }).filter(Boolean);
 
-    const salesRowsData = finalSales.map(sale => {
+    const catBSaleIds = new Set(chargebacksCatB.map(cb => cb.sale?.id).filter(Boolean));
+    const salesRowsData = finalSales
+      .filter(sale => !catBSaleIds.has(sale.id))
+      .map(sale => {
       const commission = parseFloat(sale.manual_commission || sale.calculated_commission || 0);
       const ddValue = sale.has_direct_debit ? parseFloat(sale.direct_debit_value || 0) : 0;
       const feValue = sale.has_electronic_invoice ? parseFloat(sale.electronic_invoice_value || 0) : 0;
@@ -313,7 +316,7 @@ const CommissionReports = ({ user }) => {
     // Combine all rows for the main table: active sales + category B chargeback sales + cancelled
     const allMainRows = [...salesRowsData, ...catBSalesData, ...canceledRowsData];
 
-    const salesRows = allMainRows.map(({ sale, totalComm, retentionValue, isCanceled, isChargebackSale }) => {
+    const salesRows = allMainRows.map(({ sale, totalComm, retentionValue, isCanceled, isChargebackSale, chargebackPct, chargebackReason }) => {
       const rowStyle = isCanceled
         ? 'background-color:#fee2e2;'
         : isChargebackSale
@@ -794,7 +797,7 @@ const CommissionReports = ({ user }) => {
 
       await openPrintWindow(partnerId, []);
     } catch (error) {
-      toast.error("Erro ao gerar auto para impressao");
+      toast.error("Erro ao gerar auto para impressao: " + (error?.message || error));
       console.error(error);
     } finally {
       setLoading(false);

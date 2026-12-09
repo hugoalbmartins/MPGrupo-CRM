@@ -89,7 +89,7 @@ export const chargebackService = {
       .select(`
         *,
         sale:sales!chargebacks_sale_id_fkey(
-          id, sale_code, customer_name, client_nif, calculated_commission,
+          id, sale_code, client_name, client_nif, calculated_commission,
           operator_name, status, activated_at
         )
       `)
@@ -106,7 +106,7 @@ export const chargebackService = {
       .select(`
         *,
         sale:sales!chargebacks_sale_id_fkey(
-          id, sale_code, customer_name, client_nif, calculated_commission,
+          id, sale_code, client_name, client_nif, calculated_commission,
           operator_name, status, activated_at, request_number
         )
       `)
