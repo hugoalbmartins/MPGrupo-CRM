@@ -450,7 +450,6 @@ const CommissionReports = ({ user }) => {
     const parsedBcc = bccEmails.split(',').map(e => e.trim()).filter(e => e && e.includes('@'));
 
     // Include Category B chargeback sale IDs in the report so they get tracked as paid
-    const catBSaleIds = chargebacksCatB.map(cb => cb.sale?.id).filter(Boolean);
     const allSalesIds = [...salesIds, ...catBSaleIds];
 
     printWindow.reportData = {
