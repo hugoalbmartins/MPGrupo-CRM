@@ -351,9 +351,41 @@ const OperatorValidations = ({ user }) => {
         if (isAtivo) {
           updateData.operator_validated = true;
           updateData.operator_validation_date = new Date().toISOString();
+
+          // CPE identifies electricity, CUI identifies gas. A dual sale reported on two
+          // separate Excel lines must keep each segment's own activation date instead of
+          // the second line overwriting the first.
+          const hasCpe = !!row.cpe;
+          const hasCui = !!row.cui;
+
           if (row.activationDate) {
             updateData.activated_at = row.activationDate;
             updateData.activation_date = row.activationDate;
+          }
+
+          if (sale.scope === 'energia' && row.activationDate) {
+            if (sale.energy_sale_type === 'dual') {
+              if (hasCpe) {
+                updateData.electricity_activation_date = row.activationDate;
+                updateData.electricity_activated = true;
+              }
+              if (hasCui) {
+                updateData.gas_activation_date = row.activationDate;
+                updateData.gas_activated = true;
+              }
+              if (hasCpe && hasCui) {
+                updateData.electricity_activation_date = row.activationDate;
+                updateData.electricity_activated = true;
+                updateData.gas_activation_date = row.activationDate;
+                updateData.gas_activated = true;
+              }
+            } else if (sale.energy_sale_type === 'eletricidade') {
+              updateData.electricity_activation_date = row.activationDate;
+              updateData.electricity_activated = true;
+            } else if (sale.energy_sale_type === 'gas') {
+              updateData.gas_activation_date = row.activationDate;
+              updateData.gas_activated = true;
+            }
           }
         }
 

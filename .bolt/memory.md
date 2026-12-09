@@ -3,7 +3,7 @@
 ## Product intent & audience
 
 - Plataforma de gestão de parcerias/comissões em Portugal (moeda €, datas em formato português): gere parceiros, vendas, chargebacks e "autos" (documentos de reconciliação mensal de comissões por parceiro).
-- Utilizadores consultam autos mensais que incluem vendas e linhas de chargeback associadas a cada parceiro.
+- Inclui validação de ativações: carregamento de ficheiros Excel de operadoras com linhas que reportam ativações, emparelhadas a vendas por CPE, CUI ou REQ.
 
 ## Brand personality & voice
 
@@ -21,8 +21,9 @@
 - Chargebacks sobre vendas já pagas em autos anteriores aparecem como linha própria (valor total, ex.: €600).
 - Serviço de chargebacks consulta a base de dados por campos existentes (um nome de campo inválido causava falha sempre na listagem por parceiro).
 - Geração de autos deve ser resiliente: envolver em tratamento de erros com mensagem clara.
+- Na validação de ativações, vendas duais (luz+gás) usam campos separados `electricity_activation_date`/`gas_activation_date` (e flags `electricity_activated`/`gas_activated`): linha com CPE preenche a data da eletricidade, linha com CUI a do gás, linha com ambos preenche os dois — evita que a última linha do Excel sobreponha a data da primeira. A data geral da venda também fica preenchida.
 
 ## Open questions & assumptions
 
-- Autos emitidos antes da correção podem ficar incompletos (chargebacks não associados) — podem precisar de ser eliminados e reemitidos manualmente (ex.: Leiritrix, Outubro/2025).
+- Autos emitidos antes da correção de chargebacks podem ficar incompletos — podem precisar de ser eliminados e reemitidos manualmente (ex.: Leiritrix, Outubro/2025).
 - Regras de negócio sobre quando um chargeback é deduzido vs. cobrado como linha separada foram inferidas dos casos existentes; confirmar se há outros tipos de chargeback.
