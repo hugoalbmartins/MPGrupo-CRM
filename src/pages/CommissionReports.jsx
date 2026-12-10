@@ -225,13 +225,13 @@ const CommissionReports = ({ user }) => {
     }
 
     const pendingChargebacks = await commissionReportsService.getPendingChargebacksForPartner(partnerId);
-    const hasUnpaidChargebacks = pendingChargebacks.some(cb => cb.sale?.paid_in_report_id == null);
+    const hasUnpaidChargebacks = pendingChargebacks.length > 0;
 
     if (finalSales.length === 0 && !hasUnpaidChargebacks && canceledSales.length === 0) {
       const monthName = months.find(m => m.value === selectedMonth)?.label;
       toast.error(settledSaleIds.length > 0
-        ? `Todas as vendas de ${monthName}/${selectedYear} para ${partner.name} ja foram liquidadas em auto anterior.`
-        : `Nao existem vendas pagas para ${partner.name} no mes de ${monthName}/${selectedYear}`);
+        ? `Todas as vendas de ${monthName}/${selectedYear} para ${partner.name} ja foram liquidadas em auto anterior e nao existem chargebacks pendentes.`
+        : `Nao existem vendas pagas nem chargebacks pendentes para ${partner.name} no mes de ${monthName}/${selectedYear}`);
       return;
     }
 
@@ -922,11 +922,24 @@ const CommissionReports = ({ user }) => {
       const filteredPartners = getFilteredPartners();
       const filteredPartnerIds = new Set(filteredPartners.map(p => p.id));
 
-      const partnerIdsSales = [...new Set(filteredByPeriod.filter(s => filteredPartnerIds.has(s.partner_id)).map(s => s.partner_id))];
+      // Partners with pending chargebacks (never settled in a report) are also eligible,
+      // even when they have no paid sales in the period
+      const { data: pendingCbRows } = await supabase
+        .from('chargebacks')
+        .select('partner_id')
+        .is('commission_report_id', null);
+      const chargebackPartnerIds = new Set((pendingCbRows || []).map(r => r.partner_id));
+
+      const partnerIdsSales = [...new Set([
+        ...filteredByPeriod.filter(s => filteredPartnerIds.has(s.partner_id)).map(s => s.partner_id),
+        ...(partnerTypeFilter === 'all'
+          ? Array.from(chargebackPartnerIds)
+          : Array.from(chargebackPartnerIds).filter(id => filteredPartnerIds.has(id))),
+      ])];
 
       if (partnerIdsSales.length === 0) {
         const periodLabel = cutoffDate ? `até ${new Date(cutoffDate).toLocaleDateString('pt-PT')}` : `${months.find(m => m.value === selectedMonth)?.label}/${selectedYear}`;
-        toast.error(`Nao existem parceiros com vendas elegiveis para emissao no periodo ${periodLabel}`);
+        toast.error(`Nao existem parceiros com vendas elegiveis ou chargebacks pendentes no periodo ${periodLabel}`);
         setLoading(false);
         return;
       }
@@ -934,7 +947,7 @@ const CommissionReports = ({ user }) => {
       const periodLabel = cutoffDate ? `até ${new Date(cutoffDate).toLocaleDateString('pt-PT')}` : `${months.find(m => m.value === selectedMonth)?.label}/${selectedYear}`;
       const ok = await confirm({
         title: `Emitir autos — ${periodLabel}`,
-        description: `Serao abertas ${partnerIdsSales.length} janela(s) individuais para ${partnerIdsSales.length} parceiro(s) com vendas no periodo.`,
+        description: `Serao abertas ${partnerIdsSales.length} janela(s) individuais para ${partnerIdsSales.length} parceiro(s) com vendas no periodo ou chargebacks pendentes.`,
         confirmLabel: 'Continuar',
         confirmVariant: 'success',
       });

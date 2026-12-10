@@ -157,27 +157,45 @@ Deno.serve(async (req: Request) => {
     `;
 
     if (partnerEmail) {
-      console.log(`[CommissionReport] Sending email to: ${partnerEmail}`);
+      // Respect the global toggle for commission report emails (Email Settings page)
+      let reportEmailEnabled = true;
+      try {
+        const { data: settingsRow } = await supabase
+          .from("system_settings")
+          .select("setting_value")
+          .eq("setting_key", "smtp_config")
+          .maybeSingle();
+        const settingsValue = settingsRow?.setting_value as Record<string, unknown> | null;
+        reportEmailEnabled = settingsValue?.commission_report_email_enabled !== false;
+      } catch (_e) {
+        reportEmailEnabled = true;
+      }
 
-      const validBcc = (bccEmails || []).filter((e: string) => e && e.includes("@"));
-      await sendEmail(
-        partnerEmail,
-        subject,
-        emailHtml,
-        {
-          from: "noreply@mpgrupo.pt",
-          fromName: "MP Grupo - Departamento Financeiro",
-          replyTo: "geral@marciopinto.pt",
-          bcc: validBcc.length > 0 ? validBcc : undefined
-        }
-      );
+      if (!reportEmailEnabled) {
+        console.log(`[CommissionReport] Report emails disabled in settings, skipping email to partner`);
+      } else {
+        console.log(`[CommissionReport] Sending email to: ${partnerEmail}`);
 
-      console.log(`[CommissionReport] Email sent successfully`);
+        const validBcc = (bccEmails || []).filter((e: string) => e && e.includes("@"));
+        await sendEmail(
+          partnerEmail,
+          subject,
+          emailHtml,
+          {
+            from: "noreply@mpgrupo.pt",
+            fromName: "MP Grupo - Departamento Financeiro",
+            replyTo: "geral@marciopinto.pt",
+            bcc: validBcc.length > 0 ? validBcc : undefined
+          }
+        );
 
-      await supabase
-        .from("commission_reports")
-        .update({ emailed_at: new Date().toISOString() })
-        .eq("id", reportData.id);
+        console.log(`[CommissionReport] Email sent successfully`);
+
+        await supabase
+          .from("commission_reports")
+          .update({ emailed_at: new Date().toISOString() })
+          .eq("id", reportData.id);
+      }
     } else {
       console.log(`[CommissionReport] No email configured for partner, skipping email`);
     }
