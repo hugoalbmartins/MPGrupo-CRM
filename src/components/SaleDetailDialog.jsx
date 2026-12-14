@@ -1022,6 +1022,10 @@ const SaleDetailDialog = ({ open, onOpenChange, saleId, user, onSaleUpdated, onE
                                         Criado em {new Date(cb.created_at).toLocaleDateString('pt-PT')}
                                         {cb.commission_report_id ? (
                                           <Badge variant="outline" className="ml-2 text-xs border-green-500/30 text-green-400">Descontado em Auto</Badge>
+                                        ) : cb.manually_settled ? (
+                                          <Badge variant="outline" className="ml-2 text-xs border-emerald-500/30 text-emerald-400">
+                                            Descontado manualmente{cb.manually_settled_at ? ` em ${new Date(cb.manually_settled_at).toLocaleDateString('pt-PT')}` : ''}
+                                          </Badge>
                                         ) : (
                                           <Badge variant="outline" className="ml-2 text-xs border-red-500/30 text-red-400">Pendente</Badge>
                                         )}
@@ -1031,6 +1035,27 @@ const SaleDetailDialog = ({ open, onOpenChange, saleId, user, onSaleUpdated, onE
                                       <div className="flex gap-1">
                                         <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-400 hover:text-white" onClick={() => setEditingChargeback(cb.id)}>
                                           Editar
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className={cb.manually_settled ? 'h-7 text-xs text-amber-400 hover:text-amber-300' : 'h-7 text-xs text-emerald-400 hover:text-emerald-300'}
+                                          onClick={async () => {
+                                            const action = cb.manually_settled ? 'reverter' : 'marcar como descontado';
+                                            if (!window.confirm(`${action === 'reverter' ? 'Reverter' : 'Confirmar'}: este chargeback foi ${cb.manually_settled ? 'descontado' : 'ja descontado'} ao parceiro fora de auto?`)) return;
+                                            try {
+                                              await chargebackService.markManuallySettled([cb.id], !cb.manually_settled);
+                                              toast.success(cb.manually_settled ? 'Chargeback reverterdo para pendente' : 'Chargeback marcado como descontado ao parceiro');
+                                              const fresh = await chargebackService.getBySaleId(saleId);
+                                              setChargebacks(fresh);
+                                              if (onSaleUpdated) onSaleUpdated();
+                                            } catch (e) {
+                                              console.error(e);
+                                              toast.error('Erro ao atualizar chargeback');
+                                            }
+                                          }}
+                                        >
+                                          {cb.manually_settled ? 'Reverter' : 'Ja Descontado'}
                                         </Button>
                                         <Button variant="ghost" size="sm" className="h-7 text-xs text-red-400 hover:text-red-300" onClick={async () => {
                                           if (!window.confirm("Anular este chargeback?")) return;

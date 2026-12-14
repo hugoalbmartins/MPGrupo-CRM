@@ -223,6 +223,8 @@ const CommissionReports = ({ user }) => {
     if (settledSaleIds.length > 0) {
       finalSales = finalSales.filter(sale => !settledSaleIds.includes(sale.id));
     }
+    // Sales paid to the partner manually (no report) never appear in reports
+    finalSales = finalSales.filter(sale => !sale.paid_to_partner);
 
     const pendingChargebacks = await commissionReportsService.getPendingChargebacksForPartner(partnerId);
     const hasUnpaidChargebacks = pendingChargebacks.length > 0;
@@ -830,7 +832,7 @@ const CommissionReports = ({ user }) => {
     setLoading(true);
     try {
       const paidSales = await salesService.getPaidSalesForReport(selectedOperatorFilter);
-      const filteredByMonth = filterSalesByMonth(paidSales);
+      const filteredByMonth = filterSalesByMonth(paidSales.filter(s => !s.paid_to_partner));
       let finalSales;
       if (Array.isArray(partnerIds) && partnerIds.length > 0) {
         const idSet = new Set(partnerIds);
@@ -917,7 +919,7 @@ const CommissionReports = ({ user }) => {
     setLoading(true);
     try {
       const paidSales = await salesService.getPaidSalesForReport(selectedOperatorFilter);
-      const filteredByPeriod = filterSalesByMonth(paidSales);
+      const filteredByPeriod = filterSalesByMonth(paidSales.filter(s => !s.paid_to_partner));
 
       const filteredPartners = getFilteredPartners();
       const filteredPartnerIds = new Set(filteredPartners.map(p => p.id));
@@ -927,7 +929,8 @@ const CommissionReports = ({ user }) => {
       const { data: pendingCbRows } = await supabase
         .from('chargebacks')
         .select('partner_id')
-        .is('commission_report_id', null);
+        .is('commission_report_id', null)
+        .eq('manually_settled', false);
       const chargebackPartnerIds = new Set((pendingCbRows || []).map(r => r.partner_id));
 
       const partnerIdsSales = [...new Set([

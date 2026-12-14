@@ -14,6 +14,8 @@
 
 - Autos exibem linhas de venda com destaque visual (amarelo) para valores líquidos de chargeback.
 - Erros devem apresentar mensagens visíveis ao utilizador — falhas silenciosas/janelas em branco são inaceitáveis.
+- Vendas com pagamento manual ao parceiro mostram selo "Pago Parceiro (manual)"; chargebacks descontados manualmente identificados como "Descontado manualmente".
+- Ações em massa na página de Vendas aparecem numa barra junto ao contador de vendas, só quando há seleção; caixas de seleção visíveis para admin/BO.
 
 ## Decisions, constraints & rationale
 
@@ -25,11 +27,18 @@
 - Emissão de autos não exige vendas a pagar: parceiro com chargebacks pendentes é elegível para auto, mesmo sem vendas ativas no período. Aplica-se à emissão individual e em massa ("Emitir PDFs"). Auto sai com tabela de chargebacks e valores a descontar/liquidar.
 - Definição de sistema `commission_report_email_enabled` (página Definições de Email) controla o envio de emails de autos; com o interruptor desligado, o auto é gerado/registrado/disponível para download mas nenhum email é enviado.
 - Na validação de ativações, vendas duais (luz+gás) usam campos separados `electricity_activation_date`/`gas_activation_date` (e flags `electricity_activated`/`gas_activated`): linha com CPE preenche a data da eletricidade, linha com CUI a do gás, linha com ambos preenche os dois. A data geral da venda também fica preenchida.
-- Unicidade de configurações de comissão: a constraint `unique_commission_config_complete` na base de dados foi recriada para incluir `power_value`, permitindo configurações distintas por potência para a mesma operadora/parceiro; configurações sem potência continuam a funcionar como antes.
+- Unicidade de configurações de comissão: constraint `unique_commission_config_complete` recriada para incluir `power_value`, permitindo configurações distintas por potência para a mesma operadora/parceiro.
+- Novo ciclo de pagamento de comissões (fora de autos):
+  - Filtro nos Filtros Avançados de Vendas: "Pago Operadora" (Todos/Pago/Não Pago).
+  - Seleção de vendas (individual ou em massa) com duas ações: "Paga Operadora" (marca pagamento pela operadora, com data de hoje) e "Paga Parceiro (sem auto)" (comissão paga manualmente ao parceiro).
+  - Vendas marcadas "paga ao parceiro (manual)" ficam excluídas de todos os percursos de autos — emissão individual, emissão em massa e exportação Excel — via filtros em frontend e funções SQL (`paid_to_partner`).
+  - Chargebacks pendentes podem ser marcados "Já Descontado" no detalhe da venda (reversível com "Reverter"); chargebacks descontados manualmente deixam de constar nos autos seguintes, incluindo na consulta de pendentes da emissão em massa.
 
 ## Open questions & assumptions
 
-- Autos emitidos antes da correção de chargebacks podem ficar incompletos — podem precisar de ser eliminados e reemitidos manualmente (ex.: Leiritrix, Outubro/2025 — caso de teste: 2 chargebacks pendentes de €62,50 + chargeback de €600 de venda já paga).
+- Autos emitidos antes da correção de chargebacks podem ficar incompletos — podem precisar de ser eliminados e reemitidos manualmente (ex.: Leiritrix, Outubro/2025 — 2 chargebacks pendentes de €62,50 + chargeback de €600 de venda já paga).
 - Regras sobre quando um chargeback é deduzido vs. cobrado como linha separada foram inferidas dos casos existentes; confirmar se há outros tipos de chargeback.
 - Confirmar se a definição de emails deve distinguir autos individuais vs. emissão em massa.
-- Verificar se a nova constraint de unicidade por potência cobre todos os casos de configurações parciais (ex.: mistura de linhas com e sem potência para a mesma operadora).
+- Verificar se a constraint de unicidade por potência cobre todos os casos de configurações parciais (ex.: mistura de linhas com e sem potência para a mesma operadora).
+- Novo fluxo de pagamento manual (seleção, "Paga Parceiro (sem auto)", chargebacks descontados) não foi testado na interface — validar em ambiente real, incluindo exclusão de vendas/chargebacks marcados no auto do mês seguinte.
+- Confirmar se vendas "pagas ao parceiro (manual)" devem permanecer visíveis em relatórios históricos de autos já emitidos.

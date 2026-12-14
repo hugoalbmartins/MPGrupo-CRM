@@ -69,6 +69,7 @@ const Sales = ({ user }) => {
   const [filterChargeback, setFilterChargeback] = useState("all");
   const [filterPaidPartner, setFilterPaidPartner] = useState("all");
   const [filterPaidOperator, setFilterPaidOperator] = useState("all");
+  const [selectedSaleIds, setSelectedSaleIds] = useState([]);
   const [exportStartDate, setExportStartDate] = useState("");
   const [exportEndDate, setExportEndDate] = useState("");
   const [exportOperatorFilter, setExportOperatorFilter] = useState("all");
@@ -1939,6 +1940,37 @@ const Sales = ({ user }) => {
     );
   }
 
+  const handleBulkMarkPaid = async (target) => {
+    if (selectedSaleIds.length === 0) return;
+    const label = target === 'operator' ? 'paga pela operadora' : 'paga ao parceiro';
+    const ok = await confirm({
+      title: `Marcar ${selectedSaleIds.length} venda(s) como ${label}?`,
+      description: target === 'partner'
+        ? 'Vendas marcadas como pagas ao parceiro (sem auto) nao aparecerao em nenhum auto seguinte.'
+        : 'Sera definida a data de hoje como data de pagamento da operadora.',
+      confirmLabel: 'Confirmar',
+      confirmVariant: 'success',
+    });
+    if (!ok) return;
+    try {
+      if (target === 'operator') {
+        await salesService.markPaidToOperator(selectedSaleIds, true);
+      } else {
+        await salesService.markPaidToPartner(selectedSaleIds, true);
+      }
+      toast.success(`${selectedSaleIds.length} venda(s) marcada(s) como ${label}`);
+      setSelectedSaleIds([]);
+      await fetchServerSales();
+    } catch (error) {
+      console.error(error);
+      toast.error('Erro ao marcar vendas como pagas');
+    }
+  };
+
+  const toggleSaleSelection = (saleId) => {
+    setSelectedSaleIds(prev => prev.includes(saleId) ? prev.filter(id => id !== saleId) : [...prev, saleId]);
+  };
+
   const renderSaleCard = (sale, index) => {
     const partner = partners.find(p => p.id === sale.partner_id);
     const operator = operators.find(o => o.id === sale.operator_id);
@@ -1963,6 +1995,15 @@ const Sales = ({ user }) => {
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
+                {(user?.role === 'admin' || user?.role === 'bo') && (
+                  <input
+                    type="checkbox"
+                    className="w-4 h-4 cursor-pointer accent-cyan-500"
+                    checked={selectedSaleIds.includes(sale.id)}
+                    onChange={() => toggleSaleSelection(sale.id)}
+                    aria-label="Selecionar venda"
+                  />
+                )}
                 <span className="font-bold text-lg text-white">{sale.sale_code}</span>
                 <span className="text-sm text-slate-500">{new Date(sale.date).toLocaleDateString('pt-PT')}</span>
                 {sale.sale_type === 'multiponto' && (
@@ -2068,6 +2109,9 @@ const Sales = ({ user }) => {
                 )}
                 {sale.paid_in_report_id && (
                   <span className="text-xs font-semibold text-blue-400 px-2 py-0.5 rounded" style={{ backgroundColor: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.25)' }}>Pago Parceiro</span>
+                )}
+                {sale.paid_to_partner && (
+                  <span className="text-xs font-semibold text-emerald-400 px-2 py-0.5 rounded" style={{ backgroundColor: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)' }}>Pago Parceiro (manual)</span>
                 )}
               </div>
               <div className="flex gap-2 flex-wrap">
@@ -2750,6 +2794,27 @@ const Sales = ({ user }) => {
           {serverTotalCount} venda(s)
         </div>
         <div className="flex items-center gap-2">
+          {(user?.role === 'admin' || user?.role === 'bo') && selectedSaleIds.length > 0 && (
+            <>
+              <span className="text-xs text-cyan-400 font-semibold">{selectedSaleIds.length} selecionada(s)</span>
+              <Button
+                size="sm"
+                onClick={() => handleBulkMarkPaid('operator')}
+                className="text-white font-semibold"
+                style={{ background: 'linear-gradient(135deg, #06b6d4, #0891b2)', border: 'none' }}
+              >
+                Paga Operadora
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => handleBulkMarkPaid('partner')}
+                className="text-white font-semibold"
+                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', border: 'none' }}
+              >
+                Paga Parceiro (sem auto)
+              </Button>
+            </>
+          )}
           <span className="text-xs text-slate-500">Ordenar por:</span>
           <Select value={sortField} onValueChange={(v) => { setSortField(v); setCurrentPage(1); }}>
             <SelectTrigger

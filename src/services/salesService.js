@@ -249,7 +249,7 @@ export const salesService = {
       'has_electronic_invoice', 'direct_debit_value', 'electronic_invoice_value',
       'retention_value', 'retention_percentage', 'retention_months',
       'retention_end_date', 'retention_paid', 'paid_in_report_id',
-      'has_chargeback', 'chargeback_id', 'chargeback_status', 'activation_date',
+      'paid_to_partner', 'has_chargeback', 'chargeback_id', 'chargeback_status', 'activation_date',
       'cpe', 'cui', 'power', 'tier', 'entry_type', 'observations',
       'service_type', 'energy_sale_type', 'sale_type', 'is_multipoint',
       'cancelled_at', 'created_at'
@@ -309,7 +309,7 @@ export const salesService = {
       'scope', 'client_name', 'client_nif', 'status', 'request_number',
       'monthly_value', 'calculated_commission', 'manual_commission',
       'paid_to_operator', 'payment_date', 'activation_date', 'cpe', 'cui',
-      'paid_in_report_id', 'has_direct_debit', 'has_electronic_invoice',
+      'paid_in_report_id', 'paid_to_partner', 'has_direct_debit', 'has_electronic_invoice',
       'direct_debit_value', 'electronic_invoice_value', 'retention_value',
       'has_chargeback', 'chargeback_status', 'observations', 'service_type',
       'energy_sale_type', 'sale_type', 'is_multipoint', 'cancelled_at',
