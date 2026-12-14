@@ -112,6 +112,7 @@ export const chargebackService = {
       `)
       .eq('partner_id', partnerId)
       .is('commission_report_id', null)
+      .eq('manually_settled', false)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -159,6 +160,15 @@ export const chargebackService = {
       .update({ commission_report_id: commissionReportId })
       .in('id', chargebackIds);
 
+    if (error) throw error;
+  },
+
+  async markManuallySettled(chargebackIds, settled) {
+    if (!chargebackIds || chargebackIds.length === 0) return;
+    const { error } = await supabase
+      .from('chargebacks')
+      .update({ manually_settled: settled, manually_settled_at: settled ? new Date().toISOString() : null })
+      .in('id', chargebackIds);
     if (error) throw error;
   },
 

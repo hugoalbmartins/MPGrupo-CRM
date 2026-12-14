@@ -68,6 +68,7 @@ const Sales = ({ user }) => {
   const [filterEndDate, setFilterEndDate] = useState("");
   const [filterChargeback, setFilterChargeback] = useState("all");
   const [filterPaidPartner, setFilterPaidPartner] = useState("all");
+  const [filterPaidOperator, setFilterPaidOperator] = useState("all");
   const [exportStartDate, setExportStartDate] = useState("");
   const [exportEndDate, setExportEndDate] = useState("");
   const [exportOperatorFilter, setExportOperatorFilter] = useState("all");
@@ -259,6 +260,7 @@ const Sales = ({ user }) => {
         sortDirection,
         chargebackFilter: filterChargeback,
         paidPartnerFilter: filterPaidPartner,
+        paidOperatorFilter: filterPaidOperator,
       });
       setServerSales(result.data);
       setServerTotalCount(result.totalCount);
@@ -1234,13 +1236,13 @@ const Sales = ({ user }) => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedStatus, selectedPartner, selectedOperator, selectedScope, filterStartDate, filterEndDate, filterChargeback, filterPaidPartner, viewMode]);
+  }, [searchQuery, selectedStatus, selectedPartner, selectedOperator, selectedScope, filterStartDate, filterEndDate, filterChargeback, filterPaidPartner, filterPaidOperator, viewMode]);
 
   useEffect(() => {
     if (!loading) {
       fetchServerSales();
     }
-  }, [currentPage, itemsPerPage, sortField, sortDirection, searchQuery, selectedStatus, selectedPartner, selectedOperator, selectedScope, filterStartDate, filterEndDate, filterChargeback, filterPaidPartner, viewMode]);
+  }, [currentPage, itemsPerPage, sortField, sortDirection, searchQuery, selectedStatus, selectedPartner, selectedOperator, selectedScope, filterStartDate, filterEndDate, filterChargeback, filterPaidPartner, filterPaidOperator, viewMode]);
 
   const totalPages = Math.ceil(serverTotalCount / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -2704,6 +2706,23 @@ const Sales = ({ user }) => {
             <div>
               <Label className="text-slate-400">Pago Parceiro</Label>
               <Select value={filterPaidPartner} onValueChange={setFilterPaidPartner}>
+                <SelectTrigger
+                  className="focus:ring-cyan-500/20 focus:border-cyan-500 text-white"
+                  style={{ backgroundColor: '#0a0f1a', borderColor: '#1e3a5f' }}
+                >
+                  <SelectValue placeholder="Todos" />
+                </SelectTrigger>
+                <SelectContent style={{ backgroundColor: '#111d2e', borderColor: '#1e3a5f' }}>
+                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="yes">Pago</SelectItem>
+                  <SelectItem value="no">Nao Pago</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label className="text-slate-400">Pago Operadora</Label>
+              <Select value={filterPaidOperator} onValueChange={setFilterPaidOperator}>
                 <SelectTrigger
                   className="focus:ring-cyan-500/20 focus:border-cyan-500 text-white"
                   style={{ backgroundColor: '#0a0f1a', borderColor: '#1e3a5f' }}

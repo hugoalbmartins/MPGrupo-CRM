@@ -79,7 +79,7 @@ export const salesService = {
     return all;
   },
 
-  async getPaginated({ page = 1, pageSize = 25, status, partnerId, operatorId, scope, dateFrom, dateTo, searchQuery, viewMode, sortField = 'date', sortDirection = 'desc', chargebackFilter = 'all', paidPartnerFilter = 'all' } = {}) {
+  async getPaginated({ page = 1, pageSize = 25, status, partnerId, operatorId, scope, dateFrom, dateTo, searchQuery, viewMode, sortField = 'date', sortDirection = 'desc', chargebackFilter = 'all', paidPartnerFilter = 'all', paidOperatorFilter = 'all' } = {}) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Not authenticated');
 
@@ -119,6 +119,7 @@ export const salesService = {
       'fix_operator', 'fix_cvp', 'retention_percentage', 'retention_value',
       'retention_months', 'retention_end_date', 'retention_paid', 'electricity_paid',
       'gas_paid', 'electricity_activation_date', 'gas_activation_date',
+      'paid_to_partner', 'paid_to_partner_at',
       'notes'
     ].join(', ');
 
@@ -195,11 +196,18 @@ export const salesService = {
         q = q.eq('chargeback_status', 'settled');
       }
 
+      // Paid operator filter
+      if (paidOperatorFilter === 'yes') {
+        q = q.eq('paid_to_operator', true);
+      } else if (paidOperatorFilter === 'no') {
+        q = q.eq('paid_to_operator', false);
+      }
+
       // Paid partner filter
       if (paidPartnerFilter === 'yes') {
         q = q.not('paid_in_report_id', 'is', null);
       } else if (paidPartnerFilter === 'no') {
-        q = q.is('paid_in_report_id', null);
+        q = q.or('paid_in_report_id.is.null,paid_to_partner.eq.false');
       }
 
       return q;
@@ -1962,5 +1970,23 @@ export const salesService = {
     if (alertError) throw alertError;
 
     return { success: true, recipients_count: userIds.length };
+  },
+
+  async markPaidToPartner(saleIds, paid) {
+    if (!saleIds || saleIds.length === 0) return;
+    const { error } = await supabase
+      .from('sales')
+      .update({ paid_to_partner: paid, paid_to_partner_at: paid ? new Date().toISOString() : null })
+      .in('id', saleIds);
+    if (error) throw error;
+  },
+
+  async markPaidToOperator(saleIds, paid) {
+    if (!saleIds || saleIds.length === 0) return;
+    const { error } = await supabase
+      .from('sales')
+      .update({ paid_to_operator: paid, payment_date: paid ? new Date().toISOString().split('T')[0] : null })
+      .in('id', saleIds);
+    if (error) throw error;
   }
 };

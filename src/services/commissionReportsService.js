@@ -219,6 +219,7 @@ export const commissionReportsService = {
       `)
       .eq('partner_id', partnerId)
       .is('commission_report_id', null)
+      .eq('manually_settled', false)
       .order('created_at', { ascending: true });
 
     if (error) throw error;
