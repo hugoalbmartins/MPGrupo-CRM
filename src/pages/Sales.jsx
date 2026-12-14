@@ -1478,7 +1478,9 @@ const Sales = ({ user }) => {
         for (let c = range.s.c; c <= range.e.c; c++) {
           if (dateCols.includes(headers[c])) {
             const addr = XLSX.utils.encode_cell({ r, c });
-            if (ws[addr] && ws[addr].v) {
+            // Only cells holding a real serial number can be typed as numeric;
+            // text values (e.g. "13/12/2026") marked as numbers corrupt the file.
+            if (ws[addr] && typeof ws[addr].v === 'number') {
               ws[addr].t = 'n';
               ws[addr].z = 'DD/MM/YYYY';
             }
