@@ -1,5 +1,6 @@
 // Cached SMTP config from database
 let cachedSmtpConfig: Record<string, unknown> | null = null;
+let cachedReportSmtpConfig: Record<string, unknown> | null = null;
 let cacheExpiry = 0;
 const CACHE_TTL = 5 * 60 * 1000;
 
@@ -28,6 +29,35 @@ async function getSmtpConfigFromDB(): Promise<Record<string, unknown> | null> {
     }
   } catch (e) {
     console.warn("Failed to fetch SMTP config from DB:", e);
+  }
+  return null;
+}
+
+async function getCommissionReportSmtpFromDB(): Promise<Record<string, unknown> | null> {
+  const now = Date.now();
+  if (cachedReportSmtpConfig && now < cacheExpiry) {
+    return cachedReportSmtpConfig;
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !supabaseKey) return null;
+
+    const res = await fetch(
+      `${supabaseUrl}/rest/v1/system_settings?select=setting_value&setting_key=eq.commission_report_smtp`,
+      {
+        headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
+      }
+    );
+    const data = await res.json();
+    if (data?.[0]?.setting_value) {
+      cachedReportSmtpConfig = data[0].setting_value;
+      cacheExpiry = now + CACHE_TTL;
+      return cachedReportSmtpConfig;
+    }
+  } catch (e) {
+    console.warn("Failed to fetch commission report SMTP config from DB:", e);
   }
   return null;
 }
@@ -106,12 +136,13 @@ export async function sendEmailSMTP(
   config?: EmailConfig
 ) {
   const dbConfig = await getSmtpConfigFromDB();
+  const reportCreds = await getCommissionReportSmtpFromDB();
 
   const smtpHost = (dbConfig?.smtp_host as string) || Deno.env.get("SMTP_HOST") || "mail.mpgrupo.pt";
   const smtpPort = (dbConfig?.smtp_port as number) || parseInt(Deno.env.get("SMTP_PORT") || "465");
-  const smtpUser = Deno.env.get("SMTP_USER") || (dbConfig?.smtp_user as string) || "info@mpgrupo.pt";
-  const smtpPass = Deno.env.get("SMTP_PASS") || "";
-  const fromEmail = config?.from || (dbConfig?.from_email as string) || Deno.env.get("FROM_EMAIL") || "info@mpgrupo.pt";
+  const smtpUser = (reportCreds?.smtp_user as string) || Deno.env.get("SMTP_USER") || (dbConfig?.smtp_user as string) || "info@mpgrupo.pt";
+  const smtpPass = (reportCreds?.smtp_pass as string) || Deno.env.get("SMTP_PASS") || "";
+  const fromEmail = config?.from || (reportCreds?.smtp_user as string) || (dbConfig?.from_email as string) || Deno.env.get("FROM_EMAIL") || "info@mpgrupo.pt";
   const fromName = config?.fromName || (dbConfig?.from_name as string) || Deno.env.get("FROM_NAME") || "MP Grupo CRM";
   const replyTo = config?.replyTo || (dbConfig?.reply_to as string) || "";
 
@@ -248,7 +279,8 @@ export async function sendEmail(
   html: string,
   config?: EmailConfig
 ): Promise<string> {
-  const useResend = Deno.env.get("USE_RESEND") !== "false";
+  const reportCreds = await getCommissionReportSmtpFromDB();
+  const useResend = !reportCreds?.smtp_pass && Deno.env.get("USE_RESEND") !== "false";
   let messageId: string;
 
   try {

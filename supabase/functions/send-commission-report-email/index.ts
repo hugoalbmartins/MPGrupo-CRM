@@ -182,7 +182,6 @@ Deno.serve(async (req: Request) => {
           subject,
           emailHtml,
           {
-            from: "noreply@mpgrupo.pt",
             fromName: "MP Grupo - Departamento Financeiro",
             replyTo: "geral@marciopinto.pt",
             bcc: validBcc.length > 0 ? validBcc : undefined
